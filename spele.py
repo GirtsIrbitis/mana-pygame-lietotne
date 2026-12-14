@@ -1,287 +1,246 @@
-import pygame
-import random
 import math
+import random
+import pygame
 
 pygame.init()
 
-# --- 1. IESTATĪJUMI ---
-PLATUMS = 800
-AUGSTUMS = 600
-
+PLATUMS, AUGSTUMS = 800, 600
 FONS = (20, 25, 40)
+PANELIS = (14, 18, 30)
 ZALS = (50, 220, 120)
 DZELTENS = (255, 215, 0)
 SARKANS = (240, 60, 60)
 ZILS = (50, 180, 255)
 BALTS = (255, 255, 255)
-VIOLETS = (180, 80, 255)
+KASTE = (38, 50, 78)
 
 ekrans = pygame.display.set_mode((PLATUMS, AUGSTUMS))
-pygame.display.set_caption("MONĒTU MEDNIEKS 2.0")
-
+pygame.display.set_caption("HYPERMATH")
 pulkstenis = pygame.time.Clock()
 
-fonts = pygame.font.SysFont("Arial", 25, bold=True)
-lielais_fonts = pygame.font.SysFont("Arial", 50, bold=True)
+fonts = pygame.font.SysFont("Arial", 22, bold=True)
+mazais = pygame.font.SysFont("Arial", 19, bold=True)
+lielais = pygame.font.SysFont("Arial", 40, bold=True)
+virsraksta_fonts = pygame.font.SysFont("Arial", 54, bold=True)
 
-# --- 2. SPĒLES MAINĪGIE ---
-speletajs = pygame.Rect(380, 280, 40, 40)
+SPELES_ILGUMS = 60.0
+IZGAISMOSANAS_ILGUMS = 0.25
+ATB_W, ATB_H = 140, 65
 
-moneta = pygame.Rect(
-    random.randint(30, 750),
-    random.randint(80, 550),
-    25, 25
-)
-
-dimants = pygame.Rect(
-    random.randint(30, 750),
-    random.randint(80, 550),
-    25, 25
-)
-
-ienaidnieki = [
-    pygame.Rect(100, 100, 35, 35),
-    pygame.Rect(650, 400, 35, 35)
-]
-
+speletajs = pygame.Rect(380, 300, 40, 40)
 punkti = 0
+rekords = 0
 dzivibas = 3
-atrums = 5
-ienaidnieka_atrums = 2
-
-dimanta_laiks = 0
+atlikusais_laiks = SPELES_ILGUMS
+sakuma_ekrans = True
 speles_beigas = False
-uzvara = False
+piemers = ""
+izteiksme = ""
+pareiza = 0
+kastes = []
+kludas = []
+izgaismota_kaste = None
+izgaismojuma_laiks = 0.0
+izgaismojuma_krasa = ZALS
 
-# --- 3. FUNKCIJAS ---
 
-def jauna_moneta():
-    moneta.x = random.randint(20, PLATUMS - 40)
-    moneta.y = random.randint(70, AUGSTUMS - 40)
+def jauns_piemers():
+    global piemers, izteiksme, pareiza, kastes
 
-def jauns_dimants():
-    dimants.x = random.randint(20, PLATUMS - 40)
-    dimants.y = random.randint(70, AUGSTUMS - 40)
+    veids = random.choice(["reiz", "dal", "kap", "sakne"])
 
-def rakstit(teksts, x, y, krasa=BALTS):
-    attels = fonts.render(teksts, True, krasa)
-    ekrans.blit(attels, (x, y))
+    if veids == "reiz":
+        a, b = random.randint(2, 10), random.randint(2, 10)
+        izteiksme = f"{a} × {b}"
+        pareiza = a * b
+    elif veids == "dal":
+        dal, rez = random.randint(2, 10), random.randint(2, 10)
+        izteiksme = f"{dal * rez} ÷ {dal}"
+        pareiza = rez
+    elif veids == "kap":
+        baze = random.randint(2, 12)
+        izteiksme = f"{baze}²"
+        pareiza = baze ** 2
+    else:
+        sakne = random.randint(2, 12)
+        izteiksme = f"√{sakne ** 2}"
+        pareiza = sakne
+
+    piemers = f"{izteiksme} = ?"
+    nepareizas = set()
+    while len(nepareizas) < 3:
+        kand = pareiza + random.choice([-5, -3, -2, -1, 1, 2, 3, 5, 10])
+        if kand > 0 and kand != pareiza:
+            nepareizas.add(kand)
+
+    vertibas = [pareiza] + list(nepareizas)
+    random.shuffle(vertibas)
+    vietas = [
+        pygame.Rect(80, 140, ATB_W, ATB_H),
+        pygame.Rect(PLATUMS - 80 - ATB_W, 140, ATB_W, ATB_H),
+        pygame.Rect(80, AUGSTUMS - 90 - ATB_H, ATB_W, ATB_H),
+        pygame.Rect(PLATUMS - 80 - ATB_W, AUGSTUMS - 90 - ATB_H, ATB_W, ATB_H),
+    ]
+    random.shuffle(vietas)
+    kastes = [{"rect": r, "val": v, "ok": v == pareiza} for r, v in zip(vietas, vertibas)]
+    if any(speletajs.colliderect(k["rect"]) for k in kastes):
+        speletajs.center = (PLATUMS // 2, AUGSTUMS // 2 + 20)
+
+
+def uzsakt_izgaismojumu(k, krasa):
+    global izgaismota_kaste, izgaismojuma_laiks, izgaismojuma_krasa
+    izgaismota_kaste = {"rect": k["rect"].copy(), "val": k["val"]}
+    izgaismojuma_laiks = IZGAISMOSANAS_ILGUMS
+    izgaismojuma_krasa = krasa
+
+
+def beigt_speli():
+    global speles_beigas, rekords
+    speles_beigas = True
+    if punkti > rekords:
+        rekords = punkti
+
+
+def kluda(izveleta):
+    global dzivibas
+    kludas.append(f"{izteiksme} = {pareiza}  (tava atbilde: {izveleta})")
+    dzivibas -= 1
+    speletajs.center = (PLATUMS // 2, AUGSTUMS // 2 + 20)
+    if dzivibas <= 0:
+        beigt_speli()
+    else:
+        jauns_piemers()
+
 
 def restartet():
-    global punkti, dzivibas, atrums
-    global ienaidnieka_atrums, speles_beigas, uzvara
-
-    speletajs.x = 380
-    speletajs.y = 280
-
-    punkti = 0
-    dzivibas = 3
-    atrums = 5
-    ienaidnieka_atrums = 2
-
-    ienaidnieki.clear()
-    ienaidnieki.extend([
-        pygame.Rect(100, 100, 35, 35),
-        pygame.Rect(650, 400, 35, 35)
-    ])
-
-    jauna_moneta()
-    jauns_dimants()
-
+    global punkti, dzivibas, atlikusais_laiks, speles_beigas, izgaismota_kaste, izgaismojuma_laiks
+    punkti, dzivibas = 0, 3
+    atlikusais_laiks = SPELES_ILGUMS
     speles_beigas = False
-    uzvara = False
+    izgaismota_kaste = None
+    izgaismojuma_laiks = 0.0
+    kludas.clear()
+    speletajs.center = (PLATUMS // 2, AUGSTUMS // 2 + 20)
+    jauns_piemers()
 
-# --- 4. GALVENAIS CIKLS ---
 
+def teksts(txt, x, y, krasa=BALTS, f=fonts):
+    ekrans.blit(f.render(txt, True, krasa), (x, y))
+
+
+jauns_piemers()
 darbojas = True
 
 while darbojas:
-
-    pulkstenis.tick(60)
+    dt = pulkstenis.tick(60) / 1000.0
 
     for notikums in pygame.event.get():
-
         if notikums.type == pygame.QUIT:
             darbojas = False
-
         if notikums.type == pygame.KEYDOWN:
-            if notikums.key == pygame.K_r and speles_beigas:
+            if sakuma_ekrans and notikums.key in (pygame.K_RETURN, pygame.K_SPACE):
+                sakuma_ekrans = False
+                restartet()
+            elif notikums.key == pygame.K_r and speles_beigas:
                 restartet()
 
-    if not speles_beigas:
+    if izgaismojuma_laiks > 0:
+        izgaismojuma_laiks -= dt
+        if izgaismojuma_laiks <= 0:
+            izgaismojuma_laiks = 0.0
+            izgaismota_kaste = None
 
-        # --- SPĒLĒTĀJA KUSTĪBA ---
-
+    if not sakuma_ekrans and not speles_beigas:
         taustini = pygame.key.get_pressed()
-
+        atrums = 5 + punkti // 5
         if taustini[pygame.K_LEFT] or taustini[pygame.K_a]:
             speletajs.x -= atrums
-
         if taustini[pygame.K_RIGHT] or taustini[pygame.K_d]:
             speletajs.x += atrums
-
         if taustini[pygame.K_UP] or taustini[pygame.K_w]:
             speletajs.y -= atrums
-
         if taustini[pygame.K_DOWN] or taustini[pygame.K_s]:
             speletajs.y += atrums
 
-        # Robežas
-        speletajs.clamp_ip(ekrans.get_rect())
+        speletajs.clamp_ip(pygame.Rect(10, 105, PLATUMS - 20, AUGSTUMS - 150))
+        atlikusais_laiks -= dt
+        if atlikusais_laiks <= 0:
+            atlikusais_laiks = 0.0
+            beigt_speli()
 
-        # --- MONĒTU VĀKŠANA ---
-
-        if speletajs.colliderect(moneta):
-            punkti += 1
-            jauna_moneta()
-
-        # --- DIMANTA VĀKŠANA ---
-
-        dimanta_laiks += 1
-
-        if dimanta_laiks > 600:
-            jauns_dimants()
-            dimanta_laiks = 0
-
-        if speletajs.colliderect(dimants):
-            punkti += 5
-            jauns_dimants()
-            dimanta_laiks = 0
-
-        # --- IENAIDNIEKU KUSTĪBA ---
-
-        for ienaidnieks in ienaidnieki:
-
-            dx = speletajs.centerx - ienaidnieks.centerx
-            dy = speletajs.centery - ienaidnieks.centery
-
-            distance = math.sqrt(dx ** 2 + dy ** 2)
-
-            if distance > 0:
-                ienaidnieks.x += int(
-                    dx / distance * ienaidnieka_atrums
-                )
-                ienaidnieks.y += int(
-                    dy / distance * ienaidnieka_atrums
-                )
-
-            # Sadursme ar ienaidnieku
-            if speletajs.colliderect(ienaidnieks):
-                dzivibas -= 1
-
-                speletajs.x = 380
-                speletajs.y = 280
-
-                ienaidnieks.x = random.randint(50, 700)
-                ienaidnieks.y = random.randint(80, 500)
-
-                if dzivibas <= 0:
-                    speles_beigas = True
-
-        # --- GRŪTĪBAS PALIELINĀŠANA ---
-
-        atrums = 5 + punkti // 10
-
-        ienaidnieka_atrums = 2 + punkti // 10
-
-        if punkti >= 30:
-            uzvara = True
-            speles_beigas = True
-
-        # --- PAPILDU IENAIDNIEKI ---
-
-        if punkti >= 10 and len(ienaidnieki) == 2:
-            ienaidnieki.append(
-                pygame.Rect(400, 100, 35, 35)
-            )
-
-        if punkti >= 20 and len(ienaidnieki) == 3:
-            ienaidnieki.append(
-                pygame.Rect(200, 450, 35, 35)
-            )
-
-    # --- 5. ZĪMĒŠANA ---
+        if not speles_beigas:
+            for k in kastes:
+                if speletajs.colliderect(k["rect"]):
+                    if k["ok"]:
+                        punkti += 1
+                        uzsakt_izgaismojumu(k, ZALS)
+                        jauns_piemers()
+                    else:
+                        uzsakt_izgaismojumu(k, SARKANS)
+                        kluda(k["val"])
+                    break
 
     ekrans.fill(FONS)
 
-    # Dekoratīvas līnijas fonā
-    for x in range(0, PLATUMS, 50):
-        pygame.draw.line(
-            ekrans, (30, 38, 55),
-            (x, 0), (x, AUGSTUMS)
-        )
+    if sakuma_ekrans:
+        pygame.draw.rect(ekrans, PANELIS, (95, 85, 610, 430), border_radius=20)
+        pygame.draw.rect(ekrans, ZILS, (95, 85, 610, 430), width=2, border_radius=20)
 
-    # Monēta
-    pygame.draw.ellipse(
-        ekrans, DZELTENS, moneta
-    )
+        nos_surf = virsraksta_fonts.render("HYPERMATH", True, DZELTENS)
+        ekrans.blit(nos_surf, (PLATUMS // 2 - nos_surf.get_width() // 2, 112))
 
-    # Dimants
-    pygame.draw.polygon(
-        ekrans, VIOLETS,
-        [
-            (dimants.centerx, dimants.top),
-            (dimants.right, dimants.centery),
-            (dimants.centerx, dimants.bottom),
-            (dimants.left, dimants.centery)
-        ]
-    )
+        teksts("NOTEIKUMI:", 130, 195, ZALS)
+        teksts("• Risini ×, ÷, kvadrātus (²) un saknes (√) 60s laikā.", 130, 235, BALTS, mazais)
+        teksts("• Kusties ar WASD vai bultiņām un ej uz pareizo atbildes lauku.", 130, 270, BALTS, mazais)
+        teksts("• Mērķis: savāc maksimāli daudz pareizu atbilžu pirms beidzas laiks.", 130, 305, BALTS, mazais)
+        teksts("• Tev ir 3 dzīvības; kļūdas risinājumi parādīsies beigu ekrānā.", 130, 340, SARKANS, mazais)
 
-    # Spēlētājs
-    pygame.draw.rect(
-        ekrans, ZALS, speletajs, border_radius=10
-    )
+        teksts("Nospied ENTER vai SPACE, lai sāktu!", 195, 430, ZILS)
+    else:
+        pygame.draw.rect(ekrans, PANELIS, (0, 0, PLATUMS, 100))
+        pygame.draw.rect(ekrans, PANELIS, (0, AUGSTUMS - 40, PLATUMS, 40))
 
-    # Spēlētāja acis
-    pygame.draw.circle(
-        ekrans, BALTS,
-        (speletajs.centerx - 8, speletajs.centery - 5), 4
-    )
-    pygame.draw.circle(
-        ekrans, BALTS,
-        (speletajs.centerx + 8, speletajs.centery - 5), 4
-    )
+        teksts(f"Pareizi: {punkti}", 15, 15, ZALS)
+        teksts(f"Rekords: {rekords}", 175, 15, BALTS)
+        teksts(f"Dzīvības: {dzivibas}", 345, 15, SARKANS)
+        laika_krasa = SARKANS if atlikusais_laiks <= 10 else DZELTENS
+        teksts(f"Laiks: {atlikusais_laiks:.1f}s", PLATUMS - 170, 15, laika_krasa)
 
-    # Ienaidnieki
-    for ienaidnieks in ienaidnieki:
-        pygame.draw.rect(
-            ekrans, SARKANS,
-            ienaidnieks, border_radius=8
-        )
+        p_surf = lielais.render(piemers, True, DZELTENS)
+        ekrans.blit(p_surf, (PLATUMS // 2 - p_surf.get_width() // 2, 44))
 
-    # Informācija
-    rakstit(f"Punkti: {punkti}", 15, 15)
-    rakstit(f"Dzīvības: {dzivibas}", 180, 15, SARKANS)
-    rakstit(f"Ienaidnieki: {len(ienaidnieki)}", 370, 15)
+        for k in kastes:
+            pygame.draw.rect(ekrans, KASTE, k["rect"], border_radius=12)
+            pygame.draw.rect(ekrans, ZILS, k["rect"], width=3, border_radius=12)
+            v_surf = fonts.render(str(k["val"]), True, BALTS)
+            ekrans.blit(v_surf, (k["rect"].centerx - v_surf.get_width() // 2, k["rect"].centery - v_surf.get_height() // 2))
 
-    rakstit("WASD / BULTINAS - KUSTIBA", 15, 565, ZILS)
+        if izgaismota_kaste and izgaismojuma_laiks > 0:
+            r = izgaismota_kaste["rect"]
+            pygame.draw.rect(ekrans, izgaismojuma_krasa, r, border_radius=12)
+            pygame.draw.rect(ekrans, BALTS, r, width=3, border_radius=12)
+            v_surf = fonts.render(str(izgaismota_kaste["val"]), True, PANELIS)
+            ekrans.blit(v_surf, (r.centerx - v_surf.get_width() // 2, r.centery - v_surf.get_height() // 2))
 
-    # --- 6. SPĒLES BEIGAS ---
+        pygame.draw.rect(ekrans, ZALS, speletajs, border_radius=10)
+        teksts("HYPERMATH — WASD / Bultiņas: savāc maksimāli daudz pareizu atbilžu!", 15, AUGSTUMS - 32, ZILS)
 
-    if speles_beigas:
+        if speles_beigas:
+            pygame.draw.rect(ekrans, PANELIS, (90, 95, 620, 410), border_radius=18)
+            pygame.draw.rect(ekrans, ZILS, (90, 95, 620, 410), width=2, border_radius=18)
 
-        pygame.draw.rect(
-            ekrans, (10, 15, 30),
-            (150, 180, 500, 230),
-            border_radius=20
-        )
+            v_surf = lielais.render("SPĒLE BEIDZĀS!", True, DZELTENS)
+            ekrans.blit(v_surf, (PLATUMS // 2 - v_surf.get_width() // 2, 112))
+            teksts(f"Pareizi: {punkti}   |   Rekords: {rekords}", 255, 162, ZALS)
 
-        if uzvara:
-            teksts = lielais_fonts.render(
-                "TU UZVARĒJI!", True, DZELTENS
-            )
-        else:
-            teksts = lielais_fonts.render(
-                "SPĒLE BEIDZĀS!", True, SARKANS
-            )
+            teksts("Nepareizo atbilžu risinājumi:", 120, 202, SARKANS)
+            if not kludas:
+                teksts("Nav kļūdu — lielisks darbs!", 120, 236, ZALS, mazais)
+            else:
+                for idx, rinda in enumerate(kludas[-6:]):
+                    teksts(rinda, 120, 234 + idx * 27, BALTS, mazais)
 
-        ekrans.blit(
-            teksts,
-            (PLATUMS // 2 - teksts.get_width() // 2, 220)
-        )
-
-        rakstit(f"Tavi punkti: {punkti}", 315, 290)
-        rakstit("Nospied R, lai spēlētu vēlreiz", 215, 340, ZILS)
+            teksts("Nospied R, lai spēlētu vēlreiz", 230, 455, ZILS)
 
     pygame.display.flip()
 
