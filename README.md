@@ -1,0 +1,2 @@
+## Licence: Tā ir īsa, atļaujoša atvērtā pirmkoda licence, kas ļauj ikvienam izmantot, kopēt, modificēt, apvienot, publicēt, izplatīt manu kodu.
+## Datu drošība: Nē, manā spēlē MIT licence neapkopo lietotāju datus. Tas ir tikai īss juridisks teksts (atļaujoša atvērtā pirmkoda programmatūras licence), kas piešķir atļauju izmantot, kopēt, modificēt, apvienot, publicēt, izplatīt, apakšlicencēt un pārdot programmatūru.
