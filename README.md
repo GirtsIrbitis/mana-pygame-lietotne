@@ -4,7 +4,7 @@ Pygame projekta spēles pirmkods sastāv no pygame pamata funkcijām.
 ## Autors
 - **Autors: Ģirts Irbītis**
 ## Plānotie uzlabojumi
-- TODO: Ievietot spēlētāja sprite
+- TODO: Pagaidām nav plānots.
 ## Licence
 - MIT Licence ir īsa, atļaujoša atvērtā pirmkoda licence, kas ļauj ikvienam izmantot, kopēt, modificēt, apvienot, publicēt, izplatīt manu kodu. Tā ir viena no vienkāršākajām un saprotamākajām brīvās programmatūras licencēm.
 ## Datu drošība
@@ -13,6 +13,6 @@ Pygame projekta spēles pirmkods sastāv no pygame pamata funkcijām.
 ## Kā palaist?
 - **Nokopēt šīs repozitorijas HTTPS saiti**
 - **Atvērt VSCode**
-- **Nospiest  Ctrl+Shift+p**
+- **Nospiest  Ctrl+Shift+P**
 - **Ierakstīt Git Clone**
 - **Iekopēt HTTPS saiti un izvēlēties vietu, kur glabāt repozitoriju**
