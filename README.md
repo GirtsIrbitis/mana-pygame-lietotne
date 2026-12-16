@@ -16,6 +16,7 @@ Pygame projekta spēles pirmkods sastāv no pygame pamata funkcijām.
 - **Nospiest  Ctrl+Shift+P**
 - **Ierakstīt Git Clone**
 - **Iekopēt HTTPS saiti un izvēlēties vietu, kur glabāt repozitoriju**
+- **Nospiest taustiņu 'F5', lai runotu spēles failu**
 - **Kad parādās spēles sākuma logs, nospiest taustiņu 'Space', lai sāktu spēli**
 - **Izmantojot taustiņus W, A, S, D vai bultiņas UP, RIGHT, DOWN, LEFT, pārvietoties pa spēles laukumu un pēc iespējas atbildēt uz pēc iespējas vairākiem algebras jautājumiem izvēlētā laika daudzumā (uz ātrumu)**
 - **Nospied taustiņu 'R', ja vēlies spēlēt "HYPERMATH" vēlreiz**
