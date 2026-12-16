@@ -16,3 +16,6 @@ Pygame projekta spēles pirmkods sastāv no pygame pamata funkcijām.
 - **Nospiest  Ctrl+Shift+P**
 - **Ierakstīt Git Clone**
 - **Iekopēt HTTPS saiti un izvēlēties vietu, kur glabāt repozitoriju**
+
+## MI Izmantošana
+- Izmantoju ChatGPT palīdzību, lai spēlei pieliktu skaņas efektus (pareizi un nepareizi), kā arī lai
