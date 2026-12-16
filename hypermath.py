@@ -21,8 +21,19 @@ fonts = pygame.font.SysFont("Arial", 25, bold=True)
 lielais = pygame.font.SysFont("Arial", 45, bold=True)
 
 # Skaņas efekti
-pareiza_skana = pygame.mixer.Sound("correct.mp3")
-nepareiza_skana = pygame.mixer.Sound("incorrect.mp3")
+import os
+
+mapes_cels = os.path.dirname(os.path.abspath(__file__))
+
+pareiza_skana = pygame.mixer.Sound(
+    os.path.join(mapes_cels, "correct.mp3")
+)
+
+nepareiza_skana = pygame.mixer.Sound(
+    os.path.join(mapes_cels, "incorrect.mp3")
+)
+print("Correct sound loaded:", pareiza_skana)
+print("Incorrect sound loaded:", nepareiza_skana)
 
 speletajs = pygame.Rect(380, 300, 40, 40)
 
